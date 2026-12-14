@@ -2410,8 +2410,20 @@ void gmouse_remove_item_outline(Object* object)
     }
 }
 
+// Registered as the db read callback during map loads, where it fires every
+// 8 KiB read. With a VSync renderer each present blocks until the next
+// refresh, so unthrottled loads stall for one frame per 8 KiB. Cap updates
+// at ~30 FPS; the wait cursor animates by elapsed time, so it is unaffected.
 void gameMouseRefreshImmediately()
 {
+    static constexpr unsigned int kLoadingRefreshIntervalMs = 33;
+    static unsigned int lastRefreshTime = 0;
+
+    if (elapsed_time(lastRefreshTime) < kLoadingRefreshIntervalMs) {
+        return;
+    }
+    lastRefreshTime = get_time();
+
     gmouse_bk_process();
     renderPresent();
 }
